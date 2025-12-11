@@ -1,0 +1,1035 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Bloc Seguro Profesional</title>
+
+<!-- Firebase compat -->
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<script src="firebase-config.js"></script>
+
+<!-- AES -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"></script>
+
+<style>
+/* ================== ESTILO GLOBAL ================== */
+*{
+    box-sizing:border-box;
+    font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+:root{
+    --bg:#f3f4f6;
+    --text:#111827;
+    --card:#ffffff;
+    --primary:#2563eb;
+    --primary-soft:#dbeafe;
+    --border:#d1d5db;
+    --muted:#6b7280;
+    --danger:#ef4444;
+    --success:#16a34a;
+}
+
+body.dark{
+    --bg:#020617;
+    --text:#e5e7eb;
+    --card:#020617;
+    --primary:#3b82f6;
+    --primary-soft:#0b1120;
+    --border:#1f2933;
+    --muted:#9ca3af;
+    --danger:#ef4444;
+    --success:#22c55e;
+}
+
+body{
+    margin:0;
+    background:radial-gradient(circle at top left, #1d4ed8 0, transparent 55%), 
+               radial-gradient(circle at bottom right, #0f172a 0, transparent 55%), 
+               var(--bg);
+    color:var(--text);
+    transition:background 0.3s, color 0.3s;
+}
+
+/* Utilidades */
+.hidden { display:none !important; }
+
+/* ================== LOGIN ================== */
+.login-container{
+    min-height:100vh;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    padding:24px;
+}
+
+.login-box{
+    background:rgba(15,23,42,0.9);
+    color:#e5e7eb;
+    padding:32px 28px 28px;
+    width:100%;
+    max-width:380px;
+    border-radius:20px;
+    border:1px solid rgba(148,163,184,0.4);
+    box-shadow:0 24px 50px rgba(15,23,42,0.75);
+    backdrop-filter:blur(18px);
+}
+
+.login-title{
+    font-size:22px;
+    font-weight:700;
+    margin-bottom:4px;
+    text-align:center;
+}
+
+.login-sub{
+    font-size:14px;
+    color:#9ca3af;
+    text-align:center;
+    margin-bottom:20px;
+}
+
+.label{
+    font-size:13px;
+    margin-bottom:4px;
+    color:#e5e7eb;
+}
+
+.input{
+    width:100%;
+    padding:11px 12px;
+    border-radius:10px;
+    border:1px solid rgba(148,163,184,0.6);
+    background:rgba(15,23,42,0.8);
+    color:#e5e7eb;
+    margin-bottom:12px;
+    font-size:14px;
+    outline:none;
+    transition:border 0.2s, box-shadow 0.2s, background 0.2s;
+}
+.input:focus{
+    border-color:#3b82f6;
+    box-shadow:0 0 0 1px rgba(59,130,246,0.5);
+    background:rgba(15,23,42,0.95);
+}
+
+.btn{
+    padding:11px 14px;
+    border:none;
+    cursor:pointer;
+    background:linear-gradient(135deg,#2563eb,#4f46e5);
+    color:white;
+    width:100%;
+    border-radius:12px;
+    font-size:15px;
+    margin-top:4px;
+    font-weight:600;
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    gap:8px;
+    box-shadow:0 12px 30px rgba(37,99,235,0.45);
+    transition:transform 0.12s, box-shadow 0.12s, opacity 0.2s;
+}
+.btn:hover{
+    transform:translateY(-1px);
+    box-shadow:0 18px 40px rgba(37,99,235,0.6);
+}
+.btn:active{
+    transform:translateY(0);
+    box-shadow:0 10px 24px rgba(37,99,235,0.4);
+}
+
+.btn-ghost{
+    background:transparent;
+    border:1px solid rgba(148,163,184,0.5);
+    color:#e5e7eb;
+    box-shadow:none;
+}
+.btn-ghost:hover{
+    background:rgba(15,23,42,0.8);
+    box-shadow:none;
+}
+
+.login-error{
+    font-size:13px;
+    color:#fecaca;
+    background:rgba(239,68,68,0.16);
+    border-radius:10px;
+    padding:8px 10px;
+    margin-bottom:12px;
+    border:1px solid rgba(248,113,113,0.35);
+    display:none;
+}
+
+/* ================== DASHBOARD ================== */
+
+.dashboard-wrapper{
+    min-height:100vh;
+    padding:20px;
+}
+
+.dashboard{
+    max-width:1000px;
+    margin:auto;
+}
+
+/* topbar */
+.topbar{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-bottom:22px;
+}
+
+.logo{
+    font-size:22px;
+    font-weight:700;
+    letter-spacing:0.02em;
+    display:flex;
+    align-items:center;
+    gap:8px;
+}
+.logo-pill{
+    width:32px;
+    height:32px;
+    border-radius:999px;
+    background:radial-gradient(circle at 30% 30%,#93c5fd,transparent 50%),
+               radial-gradient(circle at 70% 70%,#3b82f6,transparent 55%);
+    border:1px solid rgba(148,163,184,0.7);
+}
+
+.top-actions{
+    display:flex;
+    align-items:center;
+    gap:10px;
+}
+
+#darkToggle{
+    background:rgba(15,23,42,0.02);
+    border:1px solid var(--border);
+    padding:8px 11px;
+    border-radius:999px;
+    color:var(--text);
+    cursor:pointer;
+    font-size:14px;
+    display:flex;
+    align-items:center;
+    gap:6px;
+}
+
+.user-pill{
+    font-size:13px;
+    padding:6px 10px;
+    border-radius:999px;
+    border:1px solid var(--border);
+    background:rgba(15,23,42,0.06);
+    color:var(--muted);
+    max-width:190px;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+}
+
+/* Cards */
+.card{
+    background:var(--card);
+    padding:18px 18px 18px;
+    border-radius:18px;
+    border:1px solid var(--border);
+    margin-bottom:20px;
+    box-shadow:0 10px 25px rgba(15,23,42,0.12);
+}
+
+.card-header{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-bottom:12px;
+}
+
+.card-title{
+    font-size:16px;
+    font-weight:600;
+}
+
+.card-sub{
+    font-size:13px;
+    color:var(--muted);
+}
+
+/* layout notas */
+.main-grid{
+    display:grid;
+    grid-template-columns: minmax(0,2.1fr) minmax(0,1.1fr);
+    gap:16px;
+}
+@media (max-width:900px){
+    .main-grid{
+        grid-template-columns: minmax(0,1fr);
+    }
+}
+
+/* formulario */
+.form-row{
+    display:grid;
+    grid-template-columns: repeat(3,minmax(0,1fr));
+    gap:10px;
+    margin-bottom:10px;
+}
+@media (max-width:800px){
+    .form-row{
+        grid-template-columns: minmax(0,1fr);
+    }
+}
+
+.input-sm{
+    padding:9px 10px;
+    font-size:13px;
+}
+
+.helper{
+    font-size:12px;
+    color:var(--muted);
+    margin-top:6px;
+}
+
+/* notas */
+.notes-header{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-bottom:10px;
+}
+
+.search-box{
+    display:flex;
+    align-items:center;
+    gap:6px;
+    padding:8px 10px;
+    border-radius:999px;
+    border:1px solid var(--border);
+    background:var(--card);
+    max-width:260px;
+}
+.search-input{
+    border:none;
+    outline:none;
+    background:transparent;
+    width:100%;
+    font-size:13px;
+    color:var(--text);
+}
+
+.notes-list{
+    margin-top:6px;
+}
+
+.note{
+    background:var(--card);
+    border:1px solid var(--border);
+    padding:14px 14px 12px;
+    border-radius:14px;
+    margin-bottom:10px;
+    transition:transform 0.12s, box-shadow 0.12s, border-color 0.12s;
+    cursor:default;
+}
+.note:hover{
+    transform:translateY(-1px);
+    box-shadow:0 10px 24px rgba(15,23,42,0.18);
+    border-color:rgba(37,99,235,0.55);
+}
+
+.note-header{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-bottom:4px;
+}
+.note-title{
+    font-weight:600;
+    font-size:14px;
+}
+.note-date{
+    font-size:11px;
+    color:var(--muted);
+}
+
+.note-body{
+    font-size:13px;
+    color:var(--muted);
+    margin-top:4px;
+}
+
+.note-credentials{
+    margin-top:6px;
+    font-size:13px;
+}
+.note-credentials div{
+    margin-bottom:2px;
+}
+
+.note-buttons{
+    margin-top:8px;
+    display:flex;
+    gap:8px;
+}
+
+.btn-chip{
+    border:none;
+    border-radius:999px;
+    padding:6px 10px;
+    font-size:12px;
+    cursor:pointer;
+    display:inline-flex;
+    align-items:center;
+    gap:6px;
+}
+.btn-edit{
+    background:rgba(14,165,233,0.12);
+    color:#0369a1;
+}
+.btn-delete{
+    background:rgba(239,68,68,0.1);
+    color:#b91c1c;
+}
+
+/* stats */
+.stats-grid{
+    display:grid;
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    gap:10px;
+}
+@media (max-width:600px){
+    .stats-grid{
+        grid-template-columns:minmax(0,1fr);
+    }
+}
+.stat-card{
+    border-radius:14px;
+    border:1px dashed var(--border);
+    padding:12px 14px;
+    background:var(--primary-soft);
+}
+.stat-label{
+    font-size:12px;
+    color:var(--muted);
+    margin-bottom:3px;
+}
+.stat-value{
+    font-size:22px;
+    font-weight:700;
+}
+
+/* badges */
+.badge{
+    font-size:11px;
+    padding:3px 7px;
+    border-radius:999px;
+    border:1px solid rgba(37,99,235,0.3);
+    color:var(--primary);
+}
+
+/* toast */
+.toast{
+    position:fixed;
+    bottom:18px;
+    left:50%;
+    transform:translateX(-50%);
+    background:#020617;
+    color:#e5e7eb;
+    padding:9px 12px;
+    border-radius:999px;
+    font-size:13px;
+    box-shadow:0 14px 30px rgba(15,23,42,0.7);
+    border:1px solid rgba(148,163,184,0.6);
+    opacity:0;
+    pointer-events:none;
+    transition:opacity 0.25s, transform 0.25s;
+    z-index:40;
+}
+.toast.show{
+    opacity:1;
+    transform:translate(-50%,-4px);
+}
+
+/* modal editar */
+.modal-backdrop{
+    position:fixed;
+    inset:0;
+    background:rgba(15,23,42,0.6);
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    z-index:30;
+}
+.modal{
+    background:var(--card);
+    border-radius:18px;
+    border:1px solid var(--border);
+    padding:18px 18px 15px;
+    width:100%;
+    max-width:380px;
+    box-shadow:0 22px 45px rgba(15,23,42,0.7);
+}
+.modal-title{
+    font-size:16px;
+    font-weight:600;
+    margin-bottom:4px;
+}
+.modal-sub{
+    font-size:12px;
+    color:var(--muted);
+    margin-bottom:12px;
+}
+
+.modal-actions{
+    display:flex;
+    justify-content:flex-end;
+    gap:8px;
+    margin-top:10px;
+}
+.btn-sm{
+    font-size:13px;
+    padding:7px 11px;
+    border-radius:999px;
+}
+.btn-outline{
+    background:transparent;
+    border:1px solid var(--border);
+    color:var(--muted);
+}
+.btn-primary{
+    background:var(--primary);
+    color:white;
+    border:none;
+}
+
+/* pequeño detalle de scroll */
+.notes-list{
+    max-height:60vh;
+    overflow-y:auto;
+    padding-right:4px;
+}
+.notes-list::-webkit-scrollbar{
+    width:6px;
+}
+.notes-list::-webkit-scrollbar-thumb{
+    background:rgba(148,163,184,0.7);
+    border-radius:999px;
+}
+</style>
+</head>
+
+<body>
+
+<!-- ============== LOGIN SCREEN ============== -->
+
+<div id="loginScreen" class="login-container">
+    <div class="login-box">
+        <div class="login-title">Bloc Seguro</div>
+        <div class="login-sub">Guarda y organiza tus accesos de forma privada y cifrada.</div>
+
+        <div id="loginError" class="login-error"></div>
+
+        <div class="label">Correo</div>
+        <input id="loginEmail" class="input" type="email" placeholder="tu-correo@ejemplo.com">
+
+        <div class="label">Contraseña</div>
+        <input id="loginPassword" class="input" type="password" placeholder="••••••••">
+
+        <button id="loginBtn" class="btn">
+            <span>Entrar</span>
+        </button>
+
+        <button id="googleBtn" class="btn btn-ghost" style="margin-top:10px;">
+            <span>Acceder con Google</span>
+        </button>
+    </div>
+</div>
+
+<!-- ============== DASHBOARD ============== -->
+
+<div id="dashboard" class="dashboard-wrapper hidden">
+    <div class="dashboard">
+
+        <div class="topbar">
+            <div class="logo">
+                <div class="logo-pill"></div>
+                <span>Bloc Seguro</span>
+                <span class="badge">Encriptado AES</span>
+            </div>
+
+            <div class="top-actions">
+                <div class="user-pill">
+                    <span id="userEmail">Usuario</span>
+                </div>
+                <button id="darkToggle">
+                    <span id="darkIcon">🌙</span>
+                </button>
+                <button id="logoutBtn" class="btn-chip btn-ghost" style="padding:6px 12px;font-size:12px;">
+                    Cerrar sesión
+                </button>
+            </div>
+        </div>
+
+        <div class="main-grid">
+            <!-- Columna principal: formulario -->
+            <div>
+                <div class="card">
+                    <div class="card-header">
+                        <div>
+                            <div class="card-title">Nueva nota segura</div>
+                            <div class="card-sub">Piensa en esto como una ficha de acceso rápida: página, correo y contraseña.</div>
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div>
+                            <div class="label" style="font-size:12px;">Página / Servicio</div>
+                            <input id="pagina" class="input input-sm" placeholder="Ej: Facebook, Gmail, Banco, etc.">
+                        </div>
+                        <div>
+                            <div class="label" style="font-size:12px;">Correo / Usuario</div>
+                            <input id="correo" class="input input-sm" placeholder="Correo o nombre de usuario">
+                        </div>
+                        <div>
+                            <div class="label" style="font-size:12px;">Contraseña</div>
+                            <input id="contrasena" class="input input-sm" placeholder="Contraseña asociada">
+                        </div>
+                    </div>
+
+                    <div style="margin-top:10px; display:flex; justify-content:space-between; align-items:center; gap:10px;">
+                        <div class="helper">
+                            Todo se guarda cifrado del lado del cliente antes de enviarse a la nube.
+                        </div>
+                        <button id="saveBtn" class="btn" style="width:auto;padding-inline:18px;font-size:14px;">
+                            Guardar nota
+                        </button>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title">Resumen rápido</div>
+                    </div>
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <div class="stat-label">Notas guardadas</div>
+                            <div class="stat-value" id="totalNotas">0</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-label">Última actualización</div>
+                            <div class="stat-value" id="ultimaActualizacion" style="font-size:15px;">—</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Columna lateral: lista de notas -->
+            <div>
+                <div class="card">
+                    <div class="notes-header">
+                        <div>
+                            <div class="card-title">Mis notas</div>
+                            <div class="card-sub">Busca por página, correo o contraseña.</div>
+                        </div>
+                        <div class="search-box">
+                            <span style="font-size:13px;">🔍</span>
+                            <input id="searchInput" class="search-input" type="text" placeholder="Buscar...">
+                        </div>
+                    </div>
+
+                    <div id="listaNotas" class="notes-list">
+                        <!-- aquí se insertan las notas -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<!-- Modal editar -->
+<div id="editBackdrop" class="modal-backdrop hidden">
+    <div class="modal">
+        <div class="modal-title">Editar nota</div>
+        <div class="modal-sub">Actualiza los datos de acceso y guarda los cambios.</div>
+
+        <div class="label" style="font-size:12px;">Página / Servicio</div>
+        <input id="editPagina" class="input input-sm" style="margin-bottom:8px;">
+
+        <div class="label" style="font-size:12px;">Correo / Usuario</div>
+        <input id="editCorreo" class="input input-sm" style="margin-bottom:8px;">
+
+        <div class="label" style="font-size:12px;">Contraseña</div>
+        <input id="editContrasena" class="input input-sm" style="margin-bottom:4px;">
+
+        <div class="modal-actions">
+            <button id="cancelEditBtn" class="btn-sm btn-outline">Cancelar</button>
+            <button id="saveEditBtn" class="btn-sm btn-primary">Guardar cambios</button>
+        </div>
+    </div>
+</div>
+
+<!-- Toast -->
+<div id="toast" class="toast"></div>
+
+<script>
+const SECRET_KEY = "MiClaveUltraSegura999";
+
+// ====== REFERENCIAS A ELEMENTOS ======
+const loginScreen = document.getElementById("loginScreen");
+const dashboardEl = document.getElementById("dashboard");
+const loginEmail = document.getElementById("loginEmail");
+const loginPassword = document.getElementById("loginPassword");
+const loginBtn = document.getElementById("loginBtn");
+const googleBtn = document.getElementById("googleBtn");
+const loginError = document.getElementById("loginError");
+
+const darkToggle = document.getElementById("darkToggle");
+const darkIcon = document.getElementById("darkIcon");
+const userEmailSpan = document.getElementById("userEmail");
+const logoutBtn = document.getElementById("logoutBtn");
+
+const paginaInput = document.getElementById("pagina");
+const correoInput = document.getElementById("correo");
+const contrasenaInput = document.getElementById("contrasena");
+const saveBtn = document.getElementById("saveBtn");
+
+const searchInput = document.getElementById("searchInput");
+const listaNotasEl = document.getElementById("listaNotas");
+const totalNotasEl = document.getElementById("totalNotas");
+const ultimaActualizacionEl = document.getElementById("ultimaActualizacion");
+
+const editBackdrop = document.getElementById("editBackdrop");
+const editPaginaInput = document.getElementById("editPagina");
+const editCorreoInput = document.getElementById("editCorreo");
+const editContrasenaInput = document.getElementById("editContrasena");
+const cancelEditBtn = document.getElementById("cancelEditBtn");
+const saveEditBtn = document.getElementById("saveEditBtn");
+
+const toastEl = document.getElementById("toast");
+
+// ====== ESTADO ======
+let notasCache = [];
+let notaEnEdicion = null;
+
+// ====== MODO OSCURO ======
+(function initTheme(){
+    const saved = localStorage.getItem("bloc-theme");
+    if(saved === "dark"){
+        document.body.classList.add("dark");
+        darkIcon.textContent = "☀️";
+    }else{
+        darkIcon.textContent = "🌙";
+    }
+})();
+
+darkToggle.addEventListener("click", () => {
+    document.body.classList.toggle("dark");
+    const isDark = document.body.classList.contains("dark");
+    localStorage.setItem("bloc-theme", isDark ? "dark" : "light");
+    darkIcon.textContent = isDark ? "☀️" : "🌙";
+});
+
+function showToast(text){
+    toastEl.textContent = text;
+    toastEl.classList.add("show");
+    setTimeout(() => {
+        toastEl.classList.remove("show");
+    }, 2200);
+}
+
+// ====== AUTH ======
+loginBtn.addEventListener("click", async () => {
+    loginError.style.display = "none";
+    try{
+        if(!loginEmail.value || !loginPassword.value){
+            loginError.textContent = "Completa correo y contraseña.";
+            loginError.style.display = "block";
+            return;
+        }
+        await auth.signInWithEmailAndPassword(loginEmail.value.trim(), loginPassword.value.trim());
+        loginPassword.value = "";
+        showToast("Sesión iniciada");
+        // El resto lo maneja onAuthStateChanged
+    }catch(e){
+        loginError.textContent = e.message || "Error al iniciar sesión.";
+        loginError.style.display = "block";
+    }
+});
+
+googleBtn.addEventListener("click", async () => {
+    loginError.style.display = "none";
+    try{
+        const provider = new firebase.auth.GoogleAuthProvider();
+        await auth.signInWithPopup(provider);
+        showToast("Sesión iniciada con Google");
+    }catch(e){
+        loginError.textContent = e.message || "Error al iniciar con Google.";
+        loginError.style.display = "block";
+    }
+});
+
+logoutBtn.addEventListener("click", async () => {
+    await auth.signOut();
+    showToast("Sesión cerrada");
+});
+
+// Observador de sesión
+auth.onAuthStateChanged(user => {
+    if(user){
+        iniciarDashboard(user);
+    }else{
+        mostrarLogin();
+    }
+});
+
+function mostrarLogin(){
+    loginScreen.classList.remove("hidden");
+    dashboardEl.classList.add("hidden");
+}
+
+function iniciarDashboard(user){
+    loginScreen.classList.add("hidden");
+    dashboardEl.classList.remove("hidden");
+    userEmailSpan.textContent = user.email || "Usuario";
+    cargarNotas();
+}
+
+// ====== GUARDAR NOTA ======
+saveBtn.addEventListener("click", async () => {
+    const user = auth.currentUser;
+    if(!user){
+        showToast("Inicia sesión para guardar.");
+        return;
+    }
+
+    const pag = paginaInput.value.trim();
+    const cor = correoInput.value.trim();
+    const pas = contrasenaInput.value.trim();
+
+    if(!pag && !cor && !pas){
+        showToast("Escribe al menos un dato de la nota.");
+        return;
+    }
+
+    const encrypted = {
+        pagina: CryptoJS.AES.encrypt(pag, SECRET_KEY).toString(),
+        correo: CryptoJS.AES.encrypt(cor, SECRET_KEY).toString(),
+        contrasena: CryptoJS.AES.encrypt(pas, SECRET_KEY).toString(),
+        fecha: new Date()
+    };
+
+    try{
+        await db.collection("usuarios").doc(user.uid).collection("notas").add(encrypted);
+        paginaInput.value = "";
+        correoInput.value = "";
+        contrasenaInput.value = "";
+        showToast("Nota guardada");
+        cargarNotas();
+    }catch(e){
+        console.error(e);
+        showToast("Error al guardar la nota");
+    }
+});
+
+// ====== CARGAR NOTAS ======
+async function cargarNotas(){
+    const user = auth.currentUser;
+    if(!user) return;
+
+    try{
+        const snap = await db.collection("usuarios")
+            .doc(user.uid)
+            .collection("notas")
+            .orderBy("fecha", "desc")
+            .get();
+
+        notasCache = [];
+        snap.forEach(doc => {
+            const d = doc.data();
+
+            let pag = "";
+            let cor = "";
+            let pas = "";
+
+            try{
+                pag = CryptoJS.AES.decrypt(d.pagina, SECRET_KEY).toString(CryptoJS.enc.Utf8);
+                cor = CryptoJS.AES.decrypt(d.correo, SECRET_KEY).toString(CryptoJS.enc.Utf8);
+                pas = CryptoJS.AES.decrypt(d.contrasena, SECRET_KEY).toString(CryptoJS.enc.Utf8);
+            }catch(err){
+                console.error("Error al desencriptar nota", err);
+            }
+
+            notasCache.push({
+                id: doc.id,
+                pagina: pag,
+                correo: cor,
+                contrasena: pas,
+                fecha: d.fecha ? d.fecha.toDate ? d.fecha.toDate() : new Date(d.fecha) : null
+            });
+        });
+
+        renderNotas(notasCache);
+        totalNotasEl.textContent = notasCache.length;
+
+        if(notasCache.length && notasCache[0].fecha){
+            const f = notasCache[0].fecha;
+            const fechaTexto = f.toLocaleDateString("es-ES", {
+                day:"2-digit",
+                month:"short",
+                year:"numeric",
+                hour:"2-digit",
+                minute:"2-digit"
+            });
+            ultimaActualizacionEl.textContent = fechaTexto;
+        }else{
+            ultimaActualizacionEl.textContent = "—";
+        }
+
+    }catch(e){
+        console.error(e);
+        showToast("Error al cargar notas (revisa las reglas de Firestore)");
+    }
+}
+
+// ====== RENDER NOTAS ======
+function renderNotas(lista){
+    listaNotasEl.innerHTML = "";
+
+    if(!lista.length){
+        const vacio = document.createElement("div");
+        vacio.style.fontSize = "13px";
+        vacio.style.color = "var(--muted)";
+        vacio.style.padding = "4px 2px 8px";
+        vacio.textContent = "Aún no tienes notas guardadas.";
+        listaNotasEl.appendChild(vacio);
+        return;
+    }
+
+    lista.forEach(nota => {
+        const div = document.createElement("div");
+        div.className = "note";
+
+        const fechaTexto = nota.fecha
+            ? nota.fecha.toLocaleDateString("es-ES", { day:"2-digit", month:"short", year:"numeric", hour:"2-digit", minute:"2-digit" })
+            : "";
+
+        div.innerHTML = `
+            <div class="note-header">
+                <div class="note-title">${nota.pagina || "(Sin título)"}</div>
+                <div class="note-date">${fechaTexto}</div>
+            </div>
+            <div class="note-credentials">
+                ${nota.correo ? `<div>📧 <strong>${nota.correo}</strong></div>` : ""}
+                ${nota.contrasena ? `<div>🔑 <span>${nota.contrasena}</span></div>` : ""}
+            </div>
+            <div class="note-buttons">
+                <button class="btn-chip btn-edit">Editar</button>
+                <button class="btn-chip btn-delete">Eliminar</button>
+            </div>
+        `;
+
+        const editBtn = div.querySelector(".btn-edit");
+        const deleteBtn = div.querySelector(".btn-delete");
+
+        editBtn.addEventListener("click", () => abrirModalEdicion(nota));
+        deleteBtn.addEventListener("click", () => eliminarNota(nota.id));
+
+        listaNotasEl.appendChild(div);
+    });
+}
+
+// ====== BUSCAR EN NOTAS ======
+searchInput.addEventListener("input", () => {
+    const term = searchInput.value.toLowerCase();
+    if(!term){
+        renderNotas(notasCache);
+        return;
+    }
+    const filtradas = notasCache.filter(n => {
+        return (n.pagina && n.pagina.toLowerCase().includes(term)) ||
+               (n.correo && n.correo.toLowerCase().includes(term)) ||
+               (n.contrasena && n.contrasena.toLowerCase().includes(term));
+    });
+    renderNotas(filtradas);
+});
+
+// ====== ELIMINAR NOTA ======
+async function eliminarNota(id){
+    const user = auth.currentUser;
+    if(!user) return;
+
+    if(!confirm("¿Eliminar esta nota?")) return;
+
+    try{
+        await db.collection("usuarios").doc(user.uid)
+            .collection("notas").doc(id).delete();
+        showToast("Nota eliminada");
+        cargarNotas();
+    }catch(e){
+        console.error(e);
+        showToast("Error al eliminar nota");
+    }
+}
+
+// ====== MODAL EDICIÓN ======
+function abrirModalEdicion(nota){
+    notaEnEdicion = nota;
+    editPaginaInput.value = nota.pagina || "";
+    editCorreoInput.value = nota.correo || "";
+    editContrasenaInput.value = nota.contrasena || "";
+    editBackdrop.classList.remove("hidden");
+}
+
+function cerrarModalEdicion(){
+    notaEnEdicion = null;
+    editBackdrop.classList.add("hidden");
+}
+
+cancelEditBtn.addEventListener("click", cerrarModalEdicion);
+editBackdrop.addEventListener("click", (e) => {
+    if(e.target === editBackdrop){
+        cerrarModalEdicion();
+    }
+});
+
+saveEditBtn.addEventListener("click", async () => {
+    if(!notaEnEdicion) return;
+    const user = auth.currentUser;
+    if(!user) return;
+
+    const np = editPaginaInput.value.trim();
+    const nc = editCorreoInput.value.trim();
+    const nps = editContrasenaInput.value.trim();
+
+    if(!np && !nc && !nps){
+        showToast("La nota no puede quedar completamente vacía.");
+        return;
+    }
+
+    try{
+        await db.collection("usuarios").doc(user.uid)
+            .collection("notas").doc(notaEnEdicion.id).update({
+                pagina: CryptoJS.AES.encrypt(np, SECRET_KEY).toString(),
+                correo: CryptoJS.AES.encrypt(nc, SECRET_KEY).toString(),
+                contrasena: CryptoJS.AES.encrypt(nps, SECRET_KEY).toString()
+            });
+
+        showToast("Nota actualizada");
+        cerrarModalEdicion();
+        cargarNotas();
+    }catch(e){
+        console.error(e);
+        showToast("Error al actualizar nota");
+    }
+});
+</script>
+
+</body>
+</html>
